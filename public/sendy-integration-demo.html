@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sendy Email Builder Integration Demo</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        .header {
+            background: #2563eb;
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+        .content {
+            padding: 20px;
+        }
+        .editor-container {
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            overflow: hidden;
+            margin: 20px 0;
+        }
+        .editor-iframe {
+            width: 100%;
+            height: 600px;
+            border: none;
+        }
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin: 20px 0;
+            flex-wrap: wrap;
+        }
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: background-color 0.2s;
+        }
+        .btn-primary {
+            background: #2563eb;
+            color: white;
+        }
+        .btn-primary:hover {
+            background: #1d4ed8;
+        }
+        .btn-secondary {
+            background: #6b7280;
+            color: white;
+        }
+        .btn-secondary:hover {
+            background: #4b5563;
+        }
+        .btn-success {
+            background: #059669;
+            color: white;
+        }
+        .btn-success:hover {
+            background: #047857;
+        }
+        .output {
+            background: #f9fafb;
+            border: 1px solid #e5e7eb;
+            border-radius: 4px;
+            padding: 15px;
+            margin: 20px 0;
+            font-family: monospace;
+            font-size: 12px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        .status {
+            padding: 10px;
+            border-radius: 4px;
+            margin: 10px 0;
+        }
+        .status.success {
+            background: #d1fae5;
+            color: #065f46;
+            border: 1px solid #a7f3d0;
+        }
+        .status.error {
+            background: #fee2e2;
+            color: #991b1b;
+            border: 1px solid #fca5a5;
+        }
+        .status.info {
+            background: #dbeafe;
+            color: #1e40af;
+            border: 1px solid #93c5fd;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📧 Email Builder - Sendy Integration Demo</h1>
+            <p>This demonstrates how to integrate the email builder into Sendy as a GrapesJS replacement</p>
+        </div>
+        
+        <div class="content">
+            <h2>🚀 Live Email Builder</h2>
+            <p>The iframe below contains the email builder. Use the controls to interact with it programmatically.</p>
+            
+            <div class="controls">
+                <button class="btn btn-primary" onclick="loadSampleTemplate()">
+                    📄 Load Sample Template
+                </button>
+                <button class="btn btn-secondary" onclick="getDesign()">
+                    📋 Get Current Design
+                </button>
+                <button class="btn btn-success" onclick="exportHTML()">
+                    💾 Export HTML
+                </button>
+                <button class="btn btn-secondary" onclick="saveTemplate()">
+                    💾 Save Template
+                </button>
+                <button class="btn btn-secondary" onclick="clearOutput()">
+                    🗑️ Clear Output
+                </button>
+            </div>
+            
+            <div id="status"></div>
+            
+            <div class="editor-container">
+                <iframe 
+                    id="email-editor" 
+                    class="editor-iframe"
+                    src="./index.html"
+                    title="Email Builder">
+                </iframe>
+            </div>
+            
+            <h3>📤 Output / Messages</h3>
+            <div id="output" class="output">
+                <div style="color: #6b7280;">Messages and exported content will appear here...</div>
+            </div>
+            
+            <h3>🔧 Integration Code</h3>
+            <p>Here's how you would integrate this into Sendy (replace the GrapesJS editor area):</p>
+            
+            <div class="output">
+<pre>&lt;!-- Replace GrapesJS container with this iframe --&gt;
+&lt;iframe 
+    id="email-editor" 
+    src="https://your-email-builder.app/index.html"
+    style="width: 100%; height: 600px; border: none;"
+    title="Email Builder"&gt;
+&lt;/iframe&gt;
+
+&lt;script&gt;
+const iframe = document.getElementById('email-editor');
+const targetOrigin = 'https://your-email-builder.app';
+let currentDesign = null;
+
+// Listen for messages from the editor
+window.addEventListener('message', (event) => {
+    if (event.origin !== targetOrigin) return;
+    
+    const { type, payload } = event.data || {};
+    
+    switch (type) {
+        case 'EDITOR_READY':
+            console.log('Email editor is ready');
+            // Load existing email content if editing
+            if (existingEmailData) {
+                iframe.contentWindow.postMessage({
+                    type: 'SET_DESIGN',
+                    payload: existingEmailData
+                }, targetOrigin);
+            }
+            break;
+            
+        case 'EXPORT_HTML_RESULT':
+            // Save the exported HTML to Sendy
+            document.getElementById('email-html-field').value = payload.html;
+            currentDesign = payload.design;
+            console.log('Email exported successfully');
+            break;
+            
+        case 'SAVE_TEMPLATE_RESULT':
+            // Handle template save
+            if (payload.success) {
+                console.log('Template saved:', payload.templateId);
+            }
+            break;
+    }
+});
+
+// Function to export email (call this when saving campaign)
+function exportEmail() {
+    iframe.contentWindow.postMessage({
+        type: 'EXPORT_HTML',
+        requestId: 'export-' + Date.now()
+    }, targetOrigin);
+}
+
+// Function to save as template
+function saveAsTemplate(templateName) {
+    iframe.contentWindow.postMessage({
+        type: 'SAVE_TEMPLATE',
+        payload: { name: templateName },
+        requestId: 'save-' + Date.now()
+    }, targetOrigin);
+}
+&lt;/script&gt;</pre>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const iframe = document.getElementById('email-editor');
+        const output = document.getElementById('output');
+        const status = document.getElementById('status');
+        const targetOrigin = window.location.origin;
+        
+        let isEditorReady = false;
+        let requestCounter = 0;
+
+        // Helper function to generate request IDs
+        function generateRequestId() {
+            return 'req-' + (++requestCounter) + '-' + Date.now();
+        }
+
+        // Helper function to log messages
+        function logMessage(message, type = 'info') {
+            const timestamp = new Date().toLocaleTimeString();
+            const div = document.createElement('div');
+            div.innerHTML = `<strong>[${timestamp}]</strong> ${message}`;
+            div.style.marginBottom = '5px';
+            div.style.color = type === 'error' ? '#dc2626' : type === 'success' ? '#059669' : '#374151';
+            output.appendChild(div);
+            output.scrollTop = output.scrollHeight;
+        }
+
+        // Helper function to show status
+        function showStatus(message, type = 'info') {
+            status.innerHTML = `<div class="status ${type}">${message}</div>`;
+            setTimeout(() => {
+                status.innerHTML = '';
+            }, 5000);
+        }
+
+        // Listen for messages from the email builder
+        window.addEventListener('message', (event) => {
+            if (event.origin !== targetOrigin) {
+                return;
+            }
+
+            const { type, payload, success, error } = event.data || {};
+
+            switch (type) {
+                case 'EDITOR_READY':
+                    isEditorReady = true;
+                    logMessage('✅ Email editor is ready!', 'success');
+                    showStatus('Email editor loaded successfully', 'success');
+                    break;
+
+                case 'GET_DESIGN_RESULT':
+                    logMessage('📋 Current design retrieved');
+                    logMessage('<pre>' + JSON.stringify(payload, null, 2) + '</pre>');
+                    break;
+
+                case 'EXPORT_HTML_RESULT':
+                    if (success) {
+                        logMessage('💾 HTML exported successfully!', 'success');
+                        logMessage('📄 Exported HTML (' + payload.html.length + ' characters):');
+                        logMessage('<textarea readonly style="width:100%;height:100px;font-size:10px;">' + 
+                                 payload.html.substring(0, 500) + '...</textarea>');
+                        showStatus('HTML exported successfully!', 'success');
+                    } else {
+                        logMessage('❌ Export failed: ' + error, 'error');
+                        showStatus('Export failed: ' + error, 'error');
+                    }
+                    break;
+
+                case 'SAVE_TEMPLATE_RESULT':
+                    if (success) {
+                        logMessage('💾 Template saved successfully!', 'success');
+                        showStatus('Template saved!', 'success');
+                    } else {
+                        logMessage('❌ Save failed: ' + error, 'error');
+                        showStatus('Save failed: ' + error, 'error');
+                    }
+                    break;
+
+                case 'ERROR':
+                    logMessage('❌ Error: ' + (payload.error || 'Unknown error'), 'error');
+                    showStatus('Error: ' + (payload.error || 'Unknown error'), 'error');
+                    break;
+
+                default:
+                    logMessage('📨 Received message: ' + type);
+                    if (payload) {
+                        logMessage('<pre>' + JSON.stringify(payload, null, 2) + '</pre>');
+                    }
+            }
+        });
+
+        // Control functions
+        function waitForEditor() {
+            if (!isEditorReady) {
+                showStatus('Please wait for the editor to load...', 'error');
+                return false;
+            }
+            return true;
+        }
+
+        function loadSampleTemplate() {
+            if (!waitForEditor()) return;
+
+            const sampleDesign = {
+                id: 'sample-' + Date.now(),
+                name: 'Sample Newsletter',
+                version: '1.0.0',
+                body: {
+                    backgroundColor: '#f4f4f4',
+                    fontFamily: 'Arial, sans-serif',
+                    children: [
+                        {
+                            id: 'section-1',
+                            type: 'section',
+                            styles: {
+                                backgroundColor: '#ffffff',
+                                padding: { top: 20, right: 20, bottom: 20, left: 20 }
+                            },
+                            settings: {
+                                fullWidth: false,
+                                maxWidth: 600,
+                                columnsGap: 16
+                            },
+                            children: [
+                                {
+                                    id: 'text-1',
+                                    type: 'text',
+                                    content: '<h1>Welcome to our Newsletter!</h1><p>This is a sample email created with our drag-and-drop email builder.</p>',
+                                    styles: {
+                                        padding: { top: 10, right: 10, bottom: 10, left: 10 }
+                                    },
+                                    settings: {
+                                        fontSize: 16,
+                                        fontWeight: 'normal',
+                                        color: '#000000',
+                                        lineHeight: 1.5,
+                                        linkColor: '#007bff'
+                                    }
+                                }
+                            ]
+                        }
+                    ]
+                },
+                globalStyles: {
+                    fonts: ['Arial', 'Helvetica', 'Georgia'],
+                    colors: ['#000000', '#ffffff', '#007bff'],
+                    spacing: { small: 8, medium: 16, large: 32 }
+                }
+            };
+
+            iframe.contentWindow.postMessage({
+                type: 'SET_DESIGN',
+                payload: sampleDesign,
+                requestId: generateRequestId()
+            }, targetOrigin);
+
+            logMessage('📄 Loading sample template...');
+        }
+
+        function getDesign() {
+            if (!waitForEditor()) return;
+
+            iframe.contentWindow.postMessage({
+                type: 'GET_DESIGN',
+                requestId: generateRequestId()
+            }, targetOrigin);
+
+            logMessage('📋 Requesting current design...');
+        }
+
+        function exportHTML() {
+            if (!waitForEditor()) return;
+
+            iframe.contentWindow.postMessage({
+                type: 'EXPORT_HTML',
+                requestId: generateRequestId()
+            }, targetOrigin);
+
+            logMessage('💾 Exporting HTML...');
+        }
+
+        function saveTemplate() {
+            if (!waitForEditor()) return;
+
+            const templateName = prompt('Enter template name:', 'My Template');
+            if (!templateName) return;
+
+            iframe.contentWindow.postMessage({
+                type: 'SAVE_TEMPLATE',
+                payload: { name: templateName },
+                requestId: generateRequestId()
+            }, targetOrigin);
+
+            logMessage('💾 Saving template: ' + templateName);
+        }
+
+        function clearOutput() {
+            output.innerHTML = '<div style="color: #6b7280;">Output cleared...</div>';
+        }
+
+        // Initialize
+        logMessage('🚀 Demo page loaded. Waiting for email editor...');
+    </script>
+</body>
+</html>
+

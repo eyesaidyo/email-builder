@@ -1,0 +1,17 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+}
+
+/* Custom easing curves following user guidelines */
+.ease-out-cubic {
+  transition-timing-function: cubic-bezier(.215, .61, .355, 1);
+}
+
+.ease-out-quart {
+  transition-timing-function: cubic-bezier(.165, .84, .44, 1);
+}
